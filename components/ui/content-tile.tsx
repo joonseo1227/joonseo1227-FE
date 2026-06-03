@@ -31,6 +31,7 @@ export function ContentTile({
                                 variant,
                             }: ContentTileProps) {
     const isWork = variant === "work";
+    const hasImage = Boolean(imageUrl);
     const articleClassName = isWork
         ? "group flex h-full flex-col"
         : "tile-surface group flex h-full flex-col overflow-hidden";
@@ -41,7 +42,7 @@ export function ContentTile({
 
     return (
         <article className={articleClassName}>
-            {isWork ? (
+            {isWork && hasImage ? (
                 <Link aria-label={title} className="block" href={href}>
                     <ContentCover
                         imageUrl={imageUrl}
@@ -62,7 +63,7 @@ export function ContentTile({
                     <p className="text-sm leading-6 muted">{description}</p>
                 </div>
 
-                {!isWork ? (
+                {!isWork && hasImage ? (
                     <Link aria-label={title} className="mt-auto block" href={href}>
                         <ContentCover imageUrl={imageUrl} priority={priority} title={title}/>
                     </Link>

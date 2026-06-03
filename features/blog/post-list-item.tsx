@@ -14,24 +14,31 @@ type PostListItemProps = {
 
 export function PostListItem({post, priority = false}: PostListItemProps) {
     const href = `/blog/${post.slug}`;
+    const hasCoverImage = Boolean(post.coverImageUrl);
 
     return (
         <ContentCardTransition name={`post-list-item-${post.slug}`}>
             <article
-                className="grid gap-4 py-5 md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] md:items-start md:gap-5 md:py-6"
+                className={
+                    hasCoverImage
+                        ? "grid gap-4 py-5 md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] md:items-start md:gap-5 md:py-6"
+                        : "grid gap-4 py-5 md:py-6"
+                }
             >
-                <Link
-                    aria-label={post.title}
-                    className="block md:hidden"
-                    href={href}
-                >
-                    <ContentCover
-                        imageUrl={post.coverImageUrl}
-                        priority={priority}
-                        sizes="(max-width: 767px) calc(100vw - 32px), 240px"
-                        title={post.title}
-                    />
-                </Link>
+                {hasCoverImage ? (
+                    <Link
+                        aria-label={post.title}
+                        className="block md:hidden"
+                        href={href}
+                    >
+                        <ContentCover
+                            imageUrl={post.coverImageUrl}
+                            priority={priority}
+                            sizes="(max-width: 767px) calc(100vw - 32px), 240px"
+                            title={post.title}
+                        />
+                    </Link>
+                ) : null}
 
                 <div className="min-w-0 space-y-3">
                     <p className="text-sm helper">{formatDate(post.publishedAt)}</p>
@@ -59,14 +66,16 @@ export function PostListItem({post, priority = false}: PostListItemProps) {
                     </div>
                 </div>
 
-                <Link aria-label={post.title} className="hidden md:block" href={href}>
-                    <ContentCover
-                        imageUrl={post.coverImageUrl}
-                        priority={priority}
-                        sizes="(max-width: 768px) 100vw, 240px"
-                        title={post.title}
-                    />
-                </Link>
+                {hasCoverImage ? (
+                    <Link aria-label={post.title} className="hidden md:block" href={href}>
+                        <ContentCover
+                            imageUrl={post.coverImageUrl}
+                            priority={priority}
+                            sizes="(max-width: 768px) 100vw, 240px"
+                            title={post.title}
+                        />
+                    </Link>
+                ) : null}
             </article>
         </ContentCardTransition>
     );

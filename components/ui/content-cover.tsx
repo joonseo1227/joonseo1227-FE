@@ -18,18 +18,7 @@ export function ContentCover({
                                  title,
                              }: ContentCoverProps) {
     if (!imageUrl) {
-        return (
-            <div
-                aria-label={`${title} 커버 이미지 자리`}
-                className={cn(
-                    "flex aspect-[16/9] items-end overflow-hidden border border-dashed border-[var(--cds-border-strong)] bg-[var(--cds-layer-accent)] p-4 text-sm helper",
-                    className,
-                )}
-                role="img"
-            >
-                커버 이미지 없음
-            </div>
-        );
+        return null;
     }
 
     return (
