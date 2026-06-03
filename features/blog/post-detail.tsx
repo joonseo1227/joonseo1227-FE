@@ -1,6 +1,6 @@
 import {ContentCover} from "@/components/ui/content-cover";
 import {ParentRouteLink} from "@/components/ui/parent-route-link";
-import {MarkdownProse} from "@/components/ui/prose";
+import {MdxProse} from "@/components/ui/prose";
 import {TagGroup} from "@/components/ui/tag-group";
 
 import {profileContent} from "@/content/profile";
@@ -13,7 +13,7 @@ type PostDetailViewProps = {
 
 const POST_AUTHOR = profileContent.header.title;
 
-export function PostDetailView({post}: PostDetailViewProps) {
+export async function PostDetailView({post}: PostDetailViewProps) {
     return (
         <div className="flex-1 py-14 md:py-20">
             <div className="reading-container space-y-10">
@@ -38,7 +38,7 @@ export function PostDetailView({post}: PostDetailViewProps) {
                         />
                     </header>
                     <div className="border-t border-[var(--cds-border-subtle)] pt-10">
-                        <MarkdownProse content={post.content}/>
+                        <MdxProse content={post.content}/>
                     </div>
                 </article>
             </div>

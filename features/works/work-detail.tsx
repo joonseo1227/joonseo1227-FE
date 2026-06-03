@@ -1,6 +1,6 @@
 import {ContentCover} from "@/components/ui/content-cover";
 import {ParentRouteLink} from "@/components/ui/parent-route-link";
-import {MarkdownProse} from "@/components/ui/prose";
+import {MdxProse} from "@/components/ui/prose";
 import {TagGroup} from "@/components/ui/tag-group";
 import {Launch} from "@carbon/icons-react";
 
@@ -12,7 +12,7 @@ type WorkDetailViewProps = {
     work: WorkDetail;
 };
 
-export function WorkDetailView({work}: WorkDetailViewProps) {
+export async function WorkDetailView({work}: WorkDetailViewProps) {
     return (
         <div className="flex-1 py-14 md:py-20">
             <div className="site-container space-y-8 md:space-y-10">
@@ -66,7 +66,7 @@ function WorkContextRail({work}: { work: WorkDetail }) {
     );
 }
 
-function WorkBody({work}: { work: WorkDetail }) {
+async function WorkBody({work}: { work: WorkDetail }) {
     return (
         <>
             {work.sections.length > 0 ? (
@@ -75,7 +75,7 @@ function WorkBody({work}: { work: WorkDetail }) {
                         key={section.displayOrder}
                         title={section.title}
                     >
-                        <MarkdownProse className="work-detail-prose" content={section.body}/>
+                        <MdxProse className="work-detail-prose" content={section.body}/>
                     </CaseStudySection>
                 ))
             ) : work.galleryImages.length === 0 ? (

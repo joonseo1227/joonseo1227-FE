@@ -43,6 +43,8 @@
     --cds-focus-inset: #ffffff;
     --cds-overlay: rgb(22 22 22 / 50%);
     --work-gallery-overlay: rgb(22 22 22 / 94%);
+    --cds-code-inline-surface: #e8e8e8;
+    --cds-code-inline-text: #525252;
     --cds-code-surface: #262626;
     --cds-code-text: #f4f4f4;
     --cds-support-error: #da1e28;
@@ -114,6 +116,8 @@ html[data-theme="dark"] {
     --cds-focus-inset: #393939;
     --cds-overlay: rgb(22 22 22 / 70%);
     --work-gallery-overlay: rgb(22 22 22 / 96%);
+    --cds-code-inline-surface: #333333;
+    --cds-code-inline-text: #c6c6c6;
     --cds-code-surface: #161616;
     --cds-code-text: #f4f4f4;
 }
@@ -341,7 +345,7 @@ select {
     display: inline-flex;
     flex: 0 1 auto;
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 500;
     block-size: 100%;
     line-height: 1.125rem;
     min-width: 0;
@@ -1891,17 +1895,26 @@ select {
 }
 
 .prose-system :not(pre) > code {
-    background: var(--cds-layer-accent);
-    border: 1px solid var(--cds-border-subtle);
-    color: var(--cds-text-primary);
+    background: var(--cds-code-inline-surface);
+    border: 0;
+    color: var(--cds-code-inline-text);
     font-family: var(--font-mono, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo), monospace;
     font-size: 0.875em;
+    font-weight: 500;
     padding: 0.1em 0.35em;
 }
 
 .prose-system pre {
+    --code-token-comment: #a8a8a8;
+    --code-token-keyword: #78a9ff;
+    --code-token-number: #42be65;
+    --code-token-property: #be95ff;
+    --code-token-selector: #08bdba;
+    --code-token-string: #ffab91;
+    --code-token-tag: #3ddbd9;
+    --code-token-variable: #f1c21b;
     background: var(--cds-code-surface);
-    border: 1px solid var(--cds-border-strong);
+    border: 0;
     color: var(--cds-code-text);
     font-family: var(--font-mono, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo), monospace;
     font-size: 0.875rem;
@@ -1918,17 +1931,208 @@ select {
     padding: 0;
 }
 
+.prose-system pre .code-token--comment {
+    color: var(--code-token-comment);
+}
+
+.prose-system pre .code-token--keyword {
+    color: var(--code-token-keyword);
+}
+
+.prose-system pre .code-token--number {
+    color: var(--code-token-number);
+}
+
+.prose-system pre .code-token--property {
+    color: var(--code-token-property);
+}
+
+.prose-system pre .code-token--selector {
+    color: var(--code-token-selector);
+}
+
+.prose-system pre .code-token--string {
+    color: var(--code-token-string);
+}
+
+.prose-system pre .code-token--tag {
+    color: var(--code-token-tag);
+}
+
+.prose-system pre .code-token--variable {
+    color: var(--code-token-variable);
+}
+
+.live-code-block {
+    background: var(--cds-layer);
+    border: 1px solid var(--cds-border-subtle);
+    color: var(--cds-text-primary);
+    margin-block: 2rem;
+    margin-inline: 0 auto;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.live-code-block--preview {
+    background: transparent;
+    border: 0;
+    overflow: visible;
+}
+
+.live-code-block-layout {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--cds-code-surface);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.live-code-block--preview .live-code-block-layout {
+    background: transparent !important;
+    display: block !important;
+}
+
+.live-code-block-preview {
+    background: #ffffff;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+}
+
+.live-code-block--preview .live-code-block-preview {
+    background: var(--cds-background) !important;
+    min-height: 0;
+}
+
+.live-code-block-iframe {
+    border: 0;
+    display: block;
+    min-height: 0;
+    width: 100%;
+}
+
+.live-code-block-source {
+    background: var(--cds-code-surface);
+    border-left: 1px solid var(--cds-border-subtle);
+    color: var(--cds-code-text);
+    font-family: var(--font-mono, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo), monospace;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    margin: 0;
+    max-height: 480px;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem;
+    white-space: pre;
+}
+
+.live-code-block[data-status="initializing"] .live-code-block-preview {
+    min-height: 80px;
+}
+
+.live-code-block iframe {
+    background: #ffffff;
+}
+
+.live-code-block--preview iframe {
+    background: var(--cds-background);
+}
+
+.live-code-block-loading {
+    border: 1px solid var(--cds-border-subtle);
+    bottom: 1rem;
+    display: block;
+    height: 1.25rem;
+    position: absolute;
+    right: 1rem;
+    width: 1.25rem;
+}
+
+.live-code-block-loading::after {
+    animation: live-code-block-loading 900ms steps(4, end) infinite;
+    background: var(--cds-text-secondary);
+    content: "";
+    display: block;
+    height: 0.375rem;
+    margin: 0.375rem;
+    width: 0.375rem;
+}
+
+.live-code-block-error {
+    background: var(--cds-layer);
+    border: 1px solid var(--cds-border-subtle);
+    color: var(--cds-text-secondary);
+    padding: 1rem;
+}
+
+.live-code-block-error-title {
+    color: var(--cds-text-primary);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.live-code-block-error pre {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.live-code-block-runtime-error {
+    background: var(--cds-layer);
+    border-top: 1px solid var(--cds-border-subtle);
+    color: var(--cds-text-secondary);
+    padding: 1rem;
+}
+
+.live-code-block-runtime-error pre {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+@keyframes live-code-block-loading {
+    0% {
+        transform: translate(0, 0);
+    }
+
+    25% {
+        transform: translate(0.375rem, 0);
+    }
+
+    50% {
+        transform: translate(0.375rem, 0.375rem);
+    }
+
+    75% {
+        transform: translate(0, 0.375rem);
+    }
+
+    100% {
+        transform: translate(0, 0);
+    }
+}
+
+@media (max-width: 760px) {
+    .live-code-block-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .live-code-block-source {
+        border-left: 0;
+        border-top: 1px solid var(--cds-border-subtle);
+    }
+}
+
 .prose-system img {
     background: var(--cds-layer);
     border: 1px solid var(--cds-border-subtle);
     display: block;
     height: auto;
+    margin-inline: 0 auto;
     max-width: 100%;
     width: 100%;
 }
 
 .prose-system img.prose-system-image--portrait {
-    margin-inline: auto;
+    margin-inline: 0 auto;
     max-height: min(72vh, 720px);
     object-fit: contain;
     width: auto;
