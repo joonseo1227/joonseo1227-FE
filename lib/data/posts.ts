@@ -5,6 +5,7 @@ import {getImageUrl} from "@/lib/supabase/storage";
 import type {Database} from "@/lib/supabase/database.types";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
+type PostStatus = PostRow["status"];
 
 export type PostListItem = {
     coverImageUrl: string | null;
@@ -26,6 +27,7 @@ export type TaggedPosts = {
 };
 
 const RECENT_POST_LIMIT = 3;
+const DIRECTLY_READABLE_POST_STATUSES: PostStatus[] = ["published", "unlisted"];
 
 export async function getRecentPosts(): Promise<PostListItem[]> {
     const posts = await getPublishedPostRows(RECENT_POST_LIMIT);
@@ -99,7 +101,7 @@ export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
         .from("posts")
         .select("*")
         .eq("slug", slug)
-        .eq("status", "published")
+        .in("status", DIRECTLY_READABLE_POST_STATUSES)
         .not("published_at", "is", null)
         .maybeSingle();
 

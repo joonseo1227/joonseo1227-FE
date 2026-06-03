@@ -89,7 +89,7 @@ export type Database = {
                     id: string;
                     published_at: string | null;
                     slug: string;
-                    status: "draft" | "published" | "archived";
+                    status: "draft" | "published" | "unlisted" | "archived";
                     title: string;
                     updated_at: string;
                 };
@@ -101,7 +101,7 @@ export type Database = {
                     id?: string;
                     published_at?: string | null;
                     slug: string;
-                    status?: "draft" | "published" | "archived";
+                    status?: "draft" | "published" | "unlisted" | "archived";
                     title: string;
                     updated_at?: string;
                 };
@@ -113,7 +113,7 @@ export type Database = {
                     id?: string;
                     published_at?: string | null;
                     slug?: string;
-                    status?: "draft" | "published" | "archived";
+                    status?: "draft" | "published" | "unlisted" | "archived";
                     title?: string;
                     updated_at?: string;
                 };
