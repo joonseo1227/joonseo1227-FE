@@ -1,6 +1,6 @@
 import type {Metadata} from "next";
 import {GoogleAnalytics} from "@next/third-parties/google";
-import "pretendard/dist/web/variable/pretendardvariable.css";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
 import {SiteHeader} from "@/components/ui/site-header";
