@@ -1,5 +1,5 @@
 import {getTagBySlug, getTagsByWorkIds, type TagItem} from "@/lib/data/tags";
-import {createServerSupabaseClient} from "@/lib/supabase/server";
+import {getPublicSupabaseClient} from "@/lib/supabase/public";
 import {getImageUrl} from "@/lib/supabase/storage";
 
 import type {Database} from "@/lib/supabase/database.types";
@@ -71,7 +71,7 @@ export async function getPublishedWorksByTagSlug(
         return null;
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: tagRows, error: tagRowsError} = await supabase
         .from("tags")
@@ -116,7 +116,7 @@ export async function getPublishedWorksByTagSlug(
 }
 
 export async function getWorkBySlug(slug: string): Promise<WorkDetail | null> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: work, error} = await supabase
         .from("works")
@@ -156,7 +156,7 @@ export async function getPublishedWorkRowsByIds(
         return [];
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: works, error} = await supabase
         .from("works")
@@ -198,7 +198,7 @@ export async function getWorkSectionsByWorkIds(
         return new Map();
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: sections, error} = await supabase
         .from("work_sections")
@@ -229,7 +229,7 @@ export async function getWorkLinksByWorkIds(
         return new Map();
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: links, error} = await supabase
         .from("work_links")
@@ -260,7 +260,7 @@ export async function getWorkGalleryImagesByWorkIds(
         return new Map();
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: galleryImages, error} = await supabase
         .from("work_gallery_images")
@@ -346,7 +346,7 @@ function getWorkGalleryImageOrientation(
 }
 
 async function getPublishedWorkRows(): Promise<WorkRow[]> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: works, error} = await supabase
         .from("works")

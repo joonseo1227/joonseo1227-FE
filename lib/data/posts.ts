@@ -1,5 +1,5 @@
 import {getTagBySlug, getTagsByPostIds, type TagItem} from "@/lib/data/tags";
-import {createServerSupabaseClient} from "@/lib/supabase/server";
+import {getPublicSupabaseClient} from "@/lib/supabase/public";
 import {getImageUrl} from "@/lib/supabase/storage";
 
 import type {Database} from "@/lib/supabase/database.types";
@@ -50,7 +50,7 @@ export async function getPublishedPostsByTagSlug(
         return null;
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: tagRows, error: tagRowsError} = await supabase
         .from("tags")
@@ -95,7 +95,7 @@ export async function getPublishedPostsByTagSlug(
 }
 
 export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: post, error} = await supabase
         .from("posts")
@@ -123,7 +123,7 @@ async function getPublishedPostRowsByIds(postIds: string[]): Promise<PostRow[]> 
         return [];
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: posts, error} = await supabase
         .from("posts")
@@ -141,7 +141,7 @@ async function getPublishedPostRowsByIds(postIds: string[]): Promise<PostRow[]> 
 }
 
 async function getPublishedPostRows(limit?: number): Promise<PostRow[]> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
     let query = supabase
         .from("posts")
         .select("*")

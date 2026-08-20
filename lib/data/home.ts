@@ -1,13 +1,13 @@
 import {getPublishedWorkRowsByIds, mapWorkListRow, type WorkListItem,} from "@/lib/data/works";
 import {getTagsByWorkIds} from "@/lib/data/tags";
-import {createServerSupabaseClient} from "@/lib/supabase/server";
+import {getPublicSupabaseClient} from "@/lib/supabase/public";
 
 export type HomeFeaturedWork = WorkListItem & {
     displayOrder: number;
 };
 
 export async function getHomeFeaturedWorks(): Promise<HomeFeaturedWork[]> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: featuredWorks, error} = await supabase
         .from("home_featured_works")

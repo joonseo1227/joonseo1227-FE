@@ -1,4 +1,4 @@
-import {createServerSupabaseClient} from "@/lib/supabase/server";
+import {getPublicSupabaseClient} from "@/lib/supabase/public";
 
 import type {Database} from "@/lib/supabase/database.types";
 
@@ -20,7 +20,7 @@ export type TagItem = {
 };
 
 export async function getTagBySlug(slug: string): Promise<TagItem | null> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: tag, error} = await supabase
         .from("tags")
@@ -40,7 +40,7 @@ export async function getTagBySlug(slug: string): Promise<TagItem | null> {
 }
 
 export async function getBlogTags(): Promise<TagItem[]> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: posts, error: postsError} = await supabase
         .from("posts")
@@ -63,7 +63,7 @@ export async function getBlogTags(): Promise<TagItem[]> {
 }
 
 export async function getWorkTags(): Promise<TagItem[]> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: works, error: worksError} = await supabase
         .from("works")
@@ -92,7 +92,7 @@ export async function getTagsByPostIds(
         return new Map();
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: postTags, error: postTagsError} = await supabase
         .from("post_tags")
@@ -113,7 +113,7 @@ export async function getTagsByWorkIds(
         return new Map();
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: workTags, error: workTagsError} = await supabase
         .from("work_tags")
@@ -137,7 +137,7 @@ async function getTagsByOwnerIds<TJoinRow extends PostTagRow | WorkTagRow>(
         return new Map();
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: tags, error: tagsError} = await supabase
         .from("tags")

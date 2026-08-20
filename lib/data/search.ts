@@ -1,7 +1,7 @@
 import {profileContent} from "@/content/profile";
 import {getTagsByPostIds, getTagsByWorkIds} from "@/lib/data/tags";
 import {getWorkSectionsByWorkIds} from "@/lib/data/works";
-import {createServerSupabaseClient} from "@/lib/supabase/server";
+import {getPublicSupabaseClient} from "@/lib/supabase/public";
 
 import type {Database} from "@/lib/supabase/database.types";
 
@@ -81,7 +81,7 @@ export async function searchSite(query: string): Promise<SiteSearchResult[]> {
 async function getSearchablePosts(): Promise<
     (PostRow & { published_at: string; tags: string[] })[]
 > {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: posts, error} = await supabase
         .from("posts")
@@ -109,7 +109,7 @@ async function getSearchablePosts(): Promise<
 }
 
 async function getSearchableWorks(): Promise<SearchableWork[]> {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getPublicSupabaseClient();
 
     const {data: works, error} = await supabase
         .from("works")
