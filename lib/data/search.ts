@@ -1,6 +1,5 @@
 import {profileContent} from "@/content/profile";
-import {getTagsByPostIds, getTagsByWorkIds} from "@/lib/data/tags";
-import {getWorkSectionsByWorkIds} from "@/lib/data/works";
+import {mapTagRelations, type TagRelationRow} from "@/lib/data/relations";
 import {getPublicSupabaseClient} from "@/lib/supabase/public";
 
 import type {Database} from "@/lib/supabase/database.types";
@@ -18,6 +17,15 @@ type WorkRow = Pick<
 type SearchableWork = WorkRow & {
     sectionBody: string;
     tags: string[];
+};
+
+type SearchablePostRow = PostRow & {
+    post_tags: TagRelationRow[];
+};
+
+type SearchableWorkRow = WorkRow & {
+    work_sections: {body: string; title: string | null}[];
+    work_tags: TagRelationRow[];
 };
 
 export type SiteSearchResultType = "post" | "profile" | "work";
@@ -85,7 +93,15 @@ async function getSearchablePosts(): Promise<
 
     const {data: posts, error} = await supabase
         .from("posts")
-        .select("id, slug, title, excerpt, content, published_at")
+        .select(`
+            id,
+            slug,
+            title,
+            excerpt,
+            content,
+            published_at,
+            post_tags(tags(name, slug))
+        `)
         .eq("status", "published")
         .not("published_at", "is", null)
         .order("published_at", {ascending: false});
@@ -94,17 +110,14 @@ async function getSearchablePosts(): Promise<
         throw new Error(`Failed to fetch searchable posts: ${error.message}`);
     }
 
-    const publishedPosts = posts.filter(
-        (post): post is PostRow & { published_at: string } =>
+    const publishedPosts = (posts as SearchablePostRow[]).filter(
+        (post): post is SearchablePostRow & { published_at: string } =>
             post.published_at !== null,
-    );
-    const tagsByPostId = await getTagsByPostIds(
-        publishedPosts.map((post) => post.id),
     );
 
     return publishedPosts.map((post) => ({
         ...post,
-        tags: (tagsByPostId.get(post.id) ?? []).map((tag) => tag.name),
+        tags: mapTagRelations(post.post_tags).map((tag) => tag.name),
     }));
 }
 
@@ -113,7 +126,17 @@ async function getSearchableWorks(): Promise<SearchableWork[]> {
 
     const {data: works, error} = await supabase
         .from("works")
-        .select("id, slug, title, summary, role, started_at, ended_at")
+        .select(`
+            id,
+            slug,
+            title,
+            summary,
+            role,
+            started_at,
+            ended_at,
+            work_tags(tags(name, slug)),
+            work_sections(body, title)
+        `)
         .eq("status", "published")
         .order("started_at", {ascending: false, nullsFirst: false})
         .order("created_at", {ascending: false});
@@ -122,19 +145,13 @@ async function getSearchableWorks(): Promise<SearchableWork[]> {
         throw new Error(`Failed to fetch searchable works: ${error.message}`);
     }
 
-    const workIds = works.map((work) => work.id);
-    const [tagsByWorkId, sectionsByWorkId] = await Promise.all([
-        getTagsByWorkIds(workIds),
-        getWorkSectionsByWorkIds(workIds),
-    ]);
-
-    return works.map((work) => ({
+    return (works as SearchableWorkRow[]).map((work) => ({
         ...work,
-        sectionBody: (sectionsByWorkId.get(work.id) ?? [])
+        sectionBody: work.work_sections
             .flatMap((section) => [section.title, section.body])
             .filter((value): value is string => Boolean(value))
             .join("\n\n"),
-        tags: (tagsByWorkId.get(work.id) ?? []).map((tag) => tag.name),
+        tags: mapTagRelations(work.work_tags).map((tag) => tag.name),
     }));
 }
 

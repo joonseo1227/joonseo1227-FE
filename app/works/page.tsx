@@ -1,8 +1,7 @@
 import type {Metadata} from "next";
 
 import {WorksArchive} from "@/features/works/works-archive";
-import {getWorkTags} from "@/lib/data/tags";
-import {getPublishedWorks} from "@/lib/data/works";
+import {getWorksArchive} from "@/lib/data/works";
 
 export const metadata: Metadata = {
     title: "Works | Joonseo Jung",
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function WorksPage() {
-    const [works, tags] = await Promise.all([getPublishedWorks(), getWorkTags()]);
+    const {tags, works} = await getWorksArchive();
 
     return <WorksArchive tags={tags} works={works}/>;
 }

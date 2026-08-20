@@ -2,8 +2,7 @@ import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
 import {BlogTagPage} from "@/features/blog/blog-tag-page";
-import {getPublishedPostsByTagSlug} from "@/lib/data/posts";
-import {getBlogTags} from "@/lib/data/tags";
+import {getBlogTagArchive} from "@/lib/data/posts";
 
 type BlogTagRouteProps = {
     params: Promise<{
@@ -15,7 +14,7 @@ export async function generateMetadata({
                                            params,
                                        }: BlogTagRouteProps): Promise<Metadata> {
     const {slug} = await params;
-    const taggedPosts = await getPublishedPostsByTagSlug(slug);
+    const taggedPosts = await getBlogTagArchive(slug);
 
     if (!taggedPosts) {
         return {
@@ -31,10 +30,7 @@ export async function generateMetadata({
 
 export default async function BlogTagRoute({params}: BlogTagRouteProps) {
     const {slug} = await params;
-    const [taggedPosts, tags] = await Promise.all([
-        getPublishedPostsByTagSlug(slug),
-        getBlogTags(),
-    ]);
+    const taggedPosts = await getBlogTagArchive(slug);
 
     if (!taggedPosts) {
         notFound();
@@ -44,7 +40,7 @@ export default async function BlogTagRoute({params}: BlogTagRouteProps) {
         <BlogTagPage
             posts={taggedPosts.posts}
             tag={taggedPosts.tag}
-            tags={tags}
+            tags={taggedPosts.tags}
         />
     );
 }

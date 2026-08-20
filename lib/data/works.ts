@@ -1,6 +1,8 @@
-import {getTagBySlug, getTagsByWorkIds, type TagItem} from "@/lib/data/tags";
+import {collectUniqueTags, mapTagRelations, type TagRelationRow} from "@/lib/data/relations";
+import type {TagItem} from "@/lib/data/tags";
 import {getPublicSupabaseClient} from "@/lib/supabase/public";
 import {getImageUrl} from "@/lib/supabase/storage";
+import {cache} from "react";
 
 import type {Database} from "@/lib/supabase/database.types";
 
@@ -8,6 +10,14 @@ type WorkRow = Database["public"]["Tables"]["works"]["Row"];
 type WorkGalleryImageRow = Database["public"]["Tables"]["work_gallery_images"]["Row"];
 type WorkLinkRow = Database["public"]["Tables"]["work_links"]["Row"];
 type WorkSectionRow = Database["public"]["Tables"]["work_sections"]["Row"];
+type WorkWithTagsRow = WorkRow & {
+    work_tags: TagRelationRow[];
+};
+type WorkDetailRow = WorkWithTagsRow & {
+    work_gallery_images: WorkGalleryImageRow[];
+    work_links: WorkLinkRow[];
+    work_sections: WorkSectionRow[];
+};
 
 export type WorkGalleryImageOrientation = "landscape" | "portrait" | "square";
 
@@ -56,71 +66,76 @@ export type TaggedWorks = {
     works: WorkListItem[];
 };
 
+export type WorksArchive = {
+    tags: TagItem[];
+    works: WorkListItem[];
+};
+
+export type WorksTagArchive = TaggedWorks & {
+    tags: TagItem[];
+};
+
+const WORK_WITH_TAGS_SELECT = `
+    *,
+    work_tags(tags(name, slug))
+` as const;
+
+const WORK_DETAIL_SELECT = `
+    *,
+    work_tags(tags(name, slug)),
+    work_sections(*),
+    work_links(*),
+    work_gallery_images(*)
+` as const;
+
 export async function getPublishedWorks(): Promise<WorkListItem[]> {
     const works = await getPublishedWorkRows();
 
     return mapWorkListRows(works);
 }
 
+export const getWorksArchive = cache(async function getWorksArchive(): Promise<WorksArchive> {
+    const works = mapWorkListRows(await getPublishedWorkRows());
+
+    return {
+        tags: collectUniqueTags(works),
+        works,
+    };
+});
+
 export async function getPublishedWorksByTagSlug(
     tagSlug: string,
 ): Promise<TaggedWorks | null> {
-    const tag = await getTagBySlug(tagSlug);
+    return getWorksTagArchive(tagSlug);
+}
+
+export const getWorksTagArchive = cache(async function getWorksTagArchive(
+    tagSlug: string,
+): Promise<WorksTagArchive | null> {
+    const archive = await getWorksArchive();
+    const tag = archive.tags.find((candidate) => candidate.slug === tagSlug);
 
     if (!tag) {
         return null;
     }
 
-    const supabase = getPublicSupabaseClient();
-
-    const {data: tagRows, error: tagRowsError} = await supabase
-        .from("tags")
-        .select("id")
-        .eq("slug", tagSlug)
-        .limit(1);
-
-    if (tagRowsError) {
-        throw new Error(`Failed to fetch work tag id: ${tagRowsError.message}`);
-    }
-
-    const tagId = tagRows[0]?.id;
-
-    if (!tagId) {
-        return null;
-    }
-
-    const {data: workTags, error: workTagsError} = await supabase
-        .from("work_tags")
-        .select("work_id")
-        .eq("tag_id", tagId);
-
-    if (workTagsError) {
-        throw new Error(`Failed to fetch works by tag: ${workTagsError.message}`);
-    }
-
-    const workIds = workTags.map((workTag) => workTag.work_id);
-
-    if (workIds.length === 0) {
-        return {
-            tag,
-            works: [],
-        };
-    }
-
-    const works = await getPublishedWorkRowsByIds(workIds);
-
     return {
         tag,
-        works: await mapWorkListRows(works),
+        tags: archive.tags,
+        works: archive.works.filter((work) =>
+            work.tags.some((workTag) => workTag.slug === tagSlug),
+        ),
     };
-}
+});
 
-export async function getWorkBySlug(slug: string): Promise<WorkDetail | null> {
+export const getWorkBySlug = cache(async function getWorkBySlug(
+    slug: string,
+): Promise<WorkDetail | null> {
     const supabase = getPublicSupabaseClient();
 
     const {data: work, error} = await supabase
         .from("works")
-        .select("*")
+        .select(WORK_DETAIL_SELECT)
         .eq("slug", slug)
         .eq("status", "published")
         .maybeSingle();
@@ -133,25 +148,12 @@ export async function getWorkBySlug(slug: string): Promise<WorkDetail | null> {
         return null;
     }
 
-    const [tagsByWorkId, linksByWorkId, sectionsByWorkId, galleryImagesByWorkId] = await Promise.all([
-        getTagsByWorkIds([work.id]),
-        getWorkLinksByWorkIds([work.id]),
-        getWorkSectionsByWorkIds([work.id]),
-        getWorkGalleryImagesByWorkIds([work.id]),
-    ]);
-
-    return mapWorkDetailRow(
-        work,
-        tagsByWorkId.get(work.id) ?? [],
-        linksByWorkId.get(work.id) ?? [],
-        sectionsByWorkId.get(work.id) ?? [],
-        galleryImagesByWorkId.get(work.id) ?? [],
-    );
-}
+    return mapWorkDetailRow(work as WorkDetailRow);
+});
 
 export async function getPublishedWorkRowsByIds(
     workIds: string[],
-): Promise<WorkRow[]> {
+): Promise<WorkWithTagsRow[]> {
     if (workIds.length === 0) {
         return [];
     }
@@ -160,7 +162,7 @@ export async function getPublishedWorkRowsByIds(
 
     const {data: works, error} = await supabase
         .from("works")
-        .select("*")
+        .select(WORK_WITH_TAGS_SELECT)
         .in("id", workIds)
         .eq("status", "published");
 
@@ -168,25 +170,23 @@ export async function getPublishedWorkRowsByIds(
         throw new Error(`Failed to fetch published works by ids: ${error.message}`);
     }
 
-    return works;
+    return works as WorkWithTagsRow[];
 }
 
-export async function mapWorkListRows(
-    works: WorkRow[],
-): Promise<WorkListItem[]> {
-    const tagsByWorkId = await getTagsByWorkIds(works.map((work) => work.id));
-
-    return works.map((work) => mapWorkListRow(work, tagsByWorkId.get(work.id) ?? []));
+export function mapWorkListRows(
+    works: WorkWithTagsRow[],
+): WorkListItem[] {
+    return works.map((work) => mapWorkListRow(work));
 }
 
-export function mapWorkListRow(row: WorkRow, tags: TagItem[]): WorkListItem {
+export function mapWorkListRow(row: WorkWithTagsRow): WorkListItem {
     return {
         coverImageUrl: getImageUrl(row.cover_image_path),
         endedAt: row.ended_at,
         slug: row.slug,
         startedAt: row.started_at,
         summary: row.summary,
-        tags,
+        tags: mapTagRelations(row.work_tags),
         title: row.title,
     };
 }
@@ -284,19 +284,19 @@ export async function getWorkGalleryImagesByWorkIds(
     return galleryImagesByWorkId;
 }
 
-function mapWorkDetailRow(
-    row: WorkRow,
-    tags: TagItem[],
-    links: WorkLink[],
-    sections: WorkSection[],
-    galleryImages: WorkGalleryImage[],
-): WorkDetail {
+function mapWorkDetailRow(row: WorkDetailRow): WorkDetail {
     return {
-        ...mapWorkListRow(row, tags),
-        galleryImages,
-        links,
+        ...mapWorkListRow(row),
+        galleryImages: row.work_gallery_images
+            .toSorted((first, second) => first.display_order - second.display_order)
+            .map(mapWorkGalleryImageRow),
+        links: row.work_links
+            .toSorted((first, second) => first.display_order - second.display_order)
+            .map(mapWorkLinkRow),
         role: row.role,
-        sections,
+        sections: row.work_sections
+            .toSorted((first, second) => first.display_order - second.display_order)
+            .map(mapWorkSectionRow),
         updatedAt: row.updated_at,
     };
 }
@@ -345,12 +345,12 @@ function getWorkGalleryImageOrientation(
     return width > height ? "landscape" : "portrait";
 }
 
-async function getPublishedWorkRows(): Promise<WorkRow[]> {
+async function getPublishedWorkRows(): Promise<WorkWithTagsRow[]> {
     const supabase = getPublicSupabaseClient();
 
     const {data: works, error} = await supabase
         .from("works")
-        .select("*")
+        .select(WORK_WITH_TAGS_SELECT)
         .eq("status", "published")
         .order("started_at", {ascending: false, nullsFirst: false})
         .order("created_at", {ascending: false});
@@ -359,5 +359,5 @@ async function getPublishedWorkRows(): Promise<WorkRow[]> {
         throw new Error(`Failed to fetch published works: ${error.message}`);
     }
 
-    return works;
+    return works as WorkWithTagsRow[];
 }

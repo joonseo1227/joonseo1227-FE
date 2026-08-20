@@ -2,8 +2,7 @@ import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
 import {WorksTagPage} from "@/features/works/works-tag-page";
-import {getWorkTags} from "@/lib/data/tags";
-import {getPublishedWorksByTagSlug} from "@/lib/data/works";
+import {getWorksTagArchive} from "@/lib/data/works";
 
 type WorksTagRouteProps = {
     params: Promise<{
@@ -15,7 +14,7 @@ export async function generateMetadata({
                                            params,
                                        }: WorksTagRouteProps): Promise<Metadata> {
     const {slug} = await params;
-    const taggedWorks = await getPublishedWorksByTagSlug(slug);
+    const taggedWorks = await getWorksTagArchive(slug);
 
     if (!taggedWorks) {
         return {
@@ -31,10 +30,7 @@ export async function generateMetadata({
 
 export default async function WorksTagRoute({params}: WorksTagRouteProps) {
     const {slug} = await params;
-    const [taggedWorks, tags] = await Promise.all([
-        getPublishedWorksByTagSlug(slug),
-        getWorkTags(),
-    ]);
+    const taggedWorks = await getWorksTagArchive(slug);
 
     if (!taggedWorks) {
         notFound();
@@ -43,7 +39,7 @@ export default async function WorksTagRoute({params}: WorksTagRouteProps) {
     return (
         <WorksTagPage
             tag={taggedWorks.tag}
-            tags={tags}
+            tags={taggedWorks.tags}
             works={taggedWorks.works}
         />
     );

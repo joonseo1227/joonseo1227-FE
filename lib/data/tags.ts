@@ -2,17 +2,12 @@ import {getPublicSupabaseClient} from "@/lib/supabase/public";
 
 import type {Database} from "@/lib/supabase/database.types";
 
-type PostTagRow = Pick<
-    Database["public"]["Tables"]["post_tags"]["Row"],
-    "post_id" | "tag_id"
->;
-
 type TagRow = Database["public"]["Tables"]["tags"]["Row"];
 
-type WorkTagRow = Pick<
-    Database["public"]["Tables"]["work_tags"]["Row"],
-    "tag_id" | "work_id"
->;
+type OwnerTagRelation = {
+    ownerId: string;
+    tag: TagItem | null;
+};
 
 export type TagItem = {
     name: string;
@@ -42,47 +37,31 @@ export async function getTagBySlug(slug: string): Promise<TagItem | null> {
 export async function getBlogTags(): Promise<TagItem[]> {
     const supabase = getPublicSupabaseClient();
 
-    const {data: posts, error: postsError} = await supabase
-        .from("posts")
-        .select("id")
-        .eq("status", "published");
+    const {data: postTags, error} = await supabase
+        .from("post_tags")
+        .select("tags(name, slug), posts!inner(status)")
+        .eq("posts.status", "published");
 
-    if (postsError) {
-        throw new Error(`Failed to fetch published post ids: ${postsError.message}`);
+    if (error) {
+        throw new Error(`Failed to fetch blog tags: ${error.message}`);
     }
 
-    const postIds = posts.map((post) => post.id);
-
-    if (postIds.length === 0) {
-        return [];
-    }
-
-    const tagMap = await getTagsByPostIds(postIds);
-
-    return sortTags([...new Map([...tagMap.values()].flat().map((tag) => [tag.slug, tag])).values()]);
+    return uniqueTags(postTags.flatMap((row) => row.tags ? [row.tags] : []));
 }
 
 export async function getWorkTags(): Promise<TagItem[]> {
     const supabase = getPublicSupabaseClient();
 
-    const {data: works, error: worksError} = await supabase
-        .from("works")
-        .select("id")
-        .eq("status", "published");
+    const {data: workTags, error} = await supabase
+        .from("work_tags")
+        .select("tags(name, slug), works!inner(status)")
+        .eq("works.status", "published");
 
-    if (worksError) {
-        throw new Error(`Failed to fetch published work ids: ${worksError.message}`);
+    if (error) {
+        throw new Error(`Failed to fetch work tags: ${error.message}`);
     }
 
-    const workIds = works.map((work) => work.id);
-
-    if (workIds.length === 0) {
-        return [];
-    }
-
-    const tagMap = await getTagsByWorkIds(workIds);
-
-    return sortTags([...new Map([...tagMap.values()].flat().map((tag) => [tag.slug, tag])).values()]);
+    return uniqueTags(workTags.flatMap((row) => row.tags ? [row.tags] : []));
 }
 
 export async function getTagsByPostIds(
@@ -94,16 +73,16 @@ export async function getTagsByPostIds(
 
     const supabase = getPublicSupabaseClient();
 
-    const {data: postTags, error: postTagsError} = await supabase
+    const {data: postTags, error} = await supabase
         .from("post_tags")
-        .select("post_id, tag_id")
+        .select("post_id, tags(name, slug)")
         .in("post_id", postIds);
 
-    if (postTagsError) {
-        throw new Error(`Failed to fetch post tags: ${postTagsError.message}`);
+    if (error) {
+        throw new Error(`Failed to fetch post tags: ${error.message}`);
     }
 
-    return getTagsByOwnerIds(postTags, (postTag) => postTag.post_id);
+    return groupTagsByOwner(postTags.map((row) => ({ownerId: row.post_id, tag: row.tags})));
 }
 
 export async function getTagsByWorkIds(
@@ -115,47 +94,22 @@ export async function getTagsByWorkIds(
 
     const supabase = getPublicSupabaseClient();
 
-    const {data: workTags, error: workTagsError} = await supabase
+    const {data: workTags, error} = await supabase
         .from("work_tags")
-        .select("work_id, tag_id")
+        .select("work_id, tags(name, slug)")
         .in("work_id", workIds);
 
-    if (workTagsError) {
-        throw new Error(`Failed to fetch work tags: ${workTagsError.message}`);
+    if (error) {
+        throw new Error(`Failed to fetch work tags: ${error.message}`);
     }
 
-    return getTagsByOwnerIds(workTags, (workTag) => workTag.work_id);
+    return groupTagsByOwner(workTags.map((row) => ({ownerId: row.work_id, tag: row.tags})));
 }
 
-async function getTagsByOwnerIds<TJoinRow extends PostTagRow | WorkTagRow>(
-    joinRows: TJoinRow[],
-    getOwnerId: (joinRow: TJoinRow) => string,
-): Promise<Map<string, TagItem[]>> {
-    const tagIds = [...new Set(joinRows.map((row) => row.tag_id))];
-
-    if (tagIds.length === 0) {
-        return new Map();
-    }
-
-    const supabase = getPublicSupabaseClient();
-
-    const {data: tags, error: tagsError} = await supabase
-        .from("tags")
-        .select("id, name, slug")
-        .in("id", tagIds)
-        .order("name", {ascending: true});
-
-    if (tagsError) {
-        throw new Error(`Failed to fetch tags: ${tagsError.message}`);
-    }
-
-    const tagsById = new Map(tags.map((tag) => [tag.id, mapTagRow(tag)]));
+function groupTagsByOwner(rows: OwnerTagRelation[]): Map<string, TagItem[]> {
     const tagsByOwnerId = new Map<string, TagItem[]>();
 
-    for (const joinRow of joinRows) {
-        const tag = tagsById.get(joinRow.tag_id);
-        const ownerId = getOwnerId(joinRow);
-
+    for (const {ownerId, tag} of rows) {
         if (!tag) {
             continue;
         }
@@ -168,6 +122,10 @@ async function getTagsByOwnerIds<TJoinRow extends PostTagRow | WorkTagRow>(
     }
 
     return tagsByOwnerId;
+}
+
+function uniqueTags(tags: TagItem[]): TagItem[] {
+    return sortTags([...new Map(tags.map((tag) => [tag.slug, tag])).values()]);
 }
 
 function mapTagRow(row: TagRow): TagItem {

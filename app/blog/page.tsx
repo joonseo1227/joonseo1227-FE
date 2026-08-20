@@ -1,8 +1,7 @@
 import type {Metadata} from "next";
 
 import {BlogArchive} from "@/features/blog/blog-archive";
-import {getPublishedPosts} from "@/lib/data/posts";
-import {getBlogTags} from "@/lib/data/tags";
+import {getBlogArchive} from "@/lib/data/posts";
 
 export const metadata: Metadata = {
     title: "Blog | Joonseo Jung",
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-    const [posts, tags] = await Promise.all([getPublishedPosts(), getBlogTags()]);
+    const {posts, tags} = await getBlogArchive();
 
     return <BlogArchive posts={posts} tags={tags}/>;
 }
