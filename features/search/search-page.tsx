@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import {EmptyState} from "@/components/ui/empty-state";
+import {IntentPrefetchLink} from "@/components/ui/intent-prefetch-link";
 import {PageHeader} from "@/components/ui/page-header";
 import {SearchForm} from "@/features/search/search-form";
 import {formatDate, formatMonth} from "@/lib/utils/date-format";
@@ -61,9 +60,9 @@ function SearchResultItem({result}: { result: SiteSearchResult }) {
             <div className="min-w-0 space-y-3">
                 <p className="eyebrow">{result.label}</p>
                 <h2 className="text-xl font-semibold leading-snug text-[var(--cds-text-primary)]">
-                    <Link className="hover:underline" href={result.href}>
+                    <IntentPrefetchLink className="hover:underline" href={result.href}>
                         {result.title}
-                    </Link>
+                    </IntentPrefetchLink>
                 </h2>
                 <p className="max-w-3xl text-sm leading-6 muted">{result.description}</p>
                 {result.tags.length > 0 ? (

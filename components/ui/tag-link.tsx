@@ -1,4 +1,4 @@
-import Link from "next/link";
+import {IntentPrefetchLink} from "@/components/ui/intent-prefetch-link";
 
 import type {TagItem} from "@/lib/data/tags";
 
@@ -10,7 +10,7 @@ type TagLinkProps = {
 
 export function TagLink({active = false, href, tag}: TagLinkProps) {
     return (
-        <Link
+        <IntentPrefetchLink
             aria-label={active ? `${tag.name} 태그 선택됨` : undefined}
             className="tag-link"
             data-active={active ? "true" : undefined}
@@ -18,6 +18,6 @@ export function TagLink({active = false, href, tag}: TagLinkProps) {
             transitionTypes={["tag-filter"]}
         >
             {tag.name}
-        </Link>
+        </IntentPrefetchLink>
     );
 }

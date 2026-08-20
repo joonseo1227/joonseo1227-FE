@@ -1,7 +1,6 @@
-import Link from "next/link";
-
 import {ContentCardTransition} from "@/components/ui/content-card-transition";
 import {ContentCover} from "@/components/ui/content-cover";
+import {IntentPrefetchLink} from "@/components/ui/intent-prefetch-link";
 import {TagGroup} from "@/components/ui/tag-group";
 
 import type {PostListItem as PostListItemData} from "@/lib/data/posts";
@@ -25,27 +24,12 @@ export function PostListItem({post, priority = false}: PostListItemProps) {
                         : "grid gap-4 py-5 md:py-6"
                 }
             >
-                {hasCoverImage ? (
-                    <Link
-                        aria-label={post.title}
-                        className="block md:hidden"
-                        href={href}
-                    >
-                        <ContentCover
-                            imageUrl={post.coverImageUrl}
-                            priority={priority}
-                            sizes="(max-width: 767px) calc(100vw - 32px), 240px"
-                            title={post.title}
-                        />
-                    </Link>
-                ) : null}
-
-                <div className="min-w-0 space-y-3">
+                <div className="min-w-0 space-y-3 md:col-start-1 md:row-start-1">
                     <p className="text-sm helper">{formatDate(post.publishedAt)}</p>
                     <h2 className="overflow-hidden text-lg font-semibold leading-snug text-[var(--cds-text-primary)] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] md:block md:text-xl md:[-webkit-line-clamp:unset]">
-                        <Link className="hover:underline" href={href}>
+                        <IntentPrefetchLink className="hover:underline" href={href}>
                             {post.title}
-                        </Link>
+                        </IntentPrefetchLink>
                     </h2>
                     <p className="max-w-3xl overflow-hidden text-sm leading-6 muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] md:block md:[-webkit-line-clamp:unset]">
                         {post.excerpt}
@@ -67,14 +51,18 @@ export function PostListItem({post, priority = false}: PostListItemProps) {
                 </div>
 
                 {hasCoverImage ? (
-                    <Link aria-label={post.title} className="hidden md:block" href={href}>
+                    <IntentPrefetchLink
+                        aria-label={post.title}
+                        className="order-first block md:order-none md:col-start-2 md:row-start-1"
+                        href={href}
+                    >
                         <ContentCover
                             imageUrl={post.coverImageUrl}
                             priority={priority}
-                            sizes="(max-width: 768px) 100vw, 240px"
+                            sizes="(max-width: 767px) calc(100vw - 32px), 240px"
                             title={post.title}
                         />
-                    </Link>
+                    </IntentPrefetchLink>
                 ) : null}
             </article>
         </ContentCardTransition>

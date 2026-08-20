@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import {ContentCover} from "@/components/ui/content-cover";
+import {IntentPrefetchLink} from "@/components/ui/intent-prefetch-link";
 import {TagGroup} from "@/components/ui/tag-group";
 
 import type {TagItem} from "@/lib/data/tags";
@@ -43,30 +42,30 @@ export function ContentTile({
     return (
         <article className={articleClassName}>
             {isWork && hasImage ? (
-                <Link aria-label={title} className="block" href={href}>
+                <IntentPrefetchLink aria-label={title} className="block" href={href}>
                     <ContentCover
                         imageUrl={imageUrl}
                         priority={priority}
                         title={title}
                     />
-                </Link>
+                </IntentPrefetchLink>
             ) : null}
 
             <div className={contentClassName}>
                 <div className="space-y-3">
                     <p className="text-sm helper">{meta}</p>
                     <h2 className="text-xl font-semibold leading-snug text-[var(--cds-text-primary)]">
-                        <Link className="hover:underline" href={href}>
+                        <IntentPrefetchLink className="hover:underline" href={href}>
                             {title}
-                        </Link>
+                        </IntentPrefetchLink>
                     </h2>
                     <p className="text-sm leading-6 muted">{description}</p>
                 </div>
 
                 {!isWork && hasImage ? (
-                    <Link aria-label={title} className="mt-auto block" href={href}>
+                    <IntentPrefetchLink aria-label={title} className="mt-auto block" href={href}>
                         <ContentCover imageUrl={imageUrl} priority={priority} title={title}/>
-                    </Link>
+                    </IntentPrefetchLink>
                 ) : null}
 
                 <div className={isWork ? "mt-auto" : undefined}>

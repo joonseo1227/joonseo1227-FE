@@ -1,10 +1,10 @@
 "use client";
 
 import {ChevronDown, ChevronUp} from "@carbon/icons-react";
-import Link from "next/link";
 import type {CSSProperties} from "react";
 import {useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 
+import {IntentPrefetchLink} from "@/components/ui/intent-prefetch-link";
 import {usePresenceTransition} from "@/components/ui/use-presence-transition";
 
 import type {TagItem} from "@/lib/data/tags";
@@ -324,7 +324,7 @@ type TagFilterLinkProps = {
 
 function TagFilterLink({activeSlug, href, tabIndex, tag}: TagFilterLinkProps) {
     return (
-        <Link
+        <IntentPrefetchLink
             aria-label={
                 tag.slug === activeSlug
                     ? `${tag.name} 태그 선택됨`
@@ -337,6 +337,6 @@ function TagFilterLink({activeSlug, href, tabIndex, tag}: TagFilterLinkProps) {
             transitionTypes={["tag-filter"]}
         >
             {tag.name}
-        </Link>
+        </IntentPrefetchLink>
     );
 }
