@@ -9,10 +9,10 @@ import {
 } from "@codesandbox/sandpack-client";
 import {Component, type ErrorInfo, type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 
-type LiveCodeBlockLanguage = "tsx" | "jsx";
-type LiveCodeBlockView = "split" | "preview";
+export type LiveCodeBlockLanguage = "tsx" | "jsx";
+export type LiveCodeBlockView = "split" | "preview";
 
-type LiveCodeBlockProps = {
+export type LiveCodeBlockProps = {
     code: string;
     deps?: string;
     height?: string;

@@ -1,7 +1,7 @@
 import type {MDXComponents} from "mdx/types";
 import type {ComponentPropsWithoutRef} from "react";
 
-import {LiveCodeBlock} from "@/components/ui/live-code-block";
+import {LazyLiveCodeBlock} from "@/components/ui/lazy-live-code-block";
 import {MdxCode} from "@/components/ui/mdx-code";
 import {MarkdownImage} from "@/components/ui/markdown-image";
 
@@ -17,5 +17,5 @@ export const mdxComponents = {
     h6: (props: HeadingProps) => <h6 {...props}/>,
     code: MdxCode,
     img: (props: ImageProps) => <MarkdownImage {...props}/>,
-    LiveCodeBlock,
+    LiveCodeBlock: LazyLiveCodeBlock,
 } satisfies MDXComponents;
