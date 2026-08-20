@@ -1,4 +1,7 @@
+import Image from "next/image";
+
 import {ButtonLink} from "@/components/ui/button";
+import {DeferredHeroVideo} from "@/features/home/deferred-hero-video";
 
 export function HomeHero() {
     return (
@@ -7,19 +10,15 @@ export function HomeHero() {
             className="home-hero"
         >
             <div aria-hidden="true" className="home-hero-media">
-                <video
-                    autoPlay
-                    className="home-hero-video"
-                    loop
-                    muted
-                    playsInline
-                    preload="metadata"
-                >
-                    <source
-                        src="https://cdn.pixabay.com/video/2021/04/15/71122-537102350_tiny.mp4"
-                        type="video/mp4"
-                    />
-                </video>
+                <Image
+                    alt=""
+                    className="home-hero-poster"
+                    fill
+                    priority
+                    sizes="100vw"
+                    src="/media/home-hero-poster.webp"
+                />
+                <DeferredHeroVideo/>
             </div>
             <div className="home-hero-inner site-container">
                 <div className="home-hero-copy">
