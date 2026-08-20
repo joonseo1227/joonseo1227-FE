@@ -2,13 +2,21 @@ import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
 import {BlogTagPage} from "@/features/blog/blog-tag-page";
-import {getBlogTagArchive} from "@/lib/data/posts";
+import {getBlogTagArchive, getBlogTagSlugs} from "@/lib/data/posts";
+
+export const revalidate = 3_600;
 
 type BlogTagRouteProps = {
     params: Promise<{
         slug: string;
     }>;
 };
+
+export async function generateStaticParams() {
+    const slugs = await getBlogTagSlugs();
+
+    return slugs.map((slug) => ({slug}));
+}
 
 export async function generateMetadata({
                                            params,

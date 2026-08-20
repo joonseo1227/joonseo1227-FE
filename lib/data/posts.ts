@@ -2,15 +2,20 @@ import {collectUniqueTags, mapTagRelations, type TagRelationRow} from "@/lib/dat
 import type {TagItem} from "@/lib/data/tags";
 import {getPublicSupabaseClient} from "@/lib/supabase/public";
 import {getImageUrl} from "@/lib/supabase/storage";
+import {unstable_cache} from "next/cache";
 import {cache} from "react";
 
 import type {Database} from "@/lib/supabase/database.types";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
 type PostStatus = PostRow["status"];
-type PostWithTagsRow = PostRow & {
+type PostListRow = Pick<
+    PostRow,
+    "cover_image_path" | "excerpt" | "published_at" | "slug" | "title"
+> & {
     post_tags: TagRelationRow[];
 };
+type PostDetailRow = PostListRow & Pick<PostRow, "content" | "updated_at">;
 
 export type PostListItem = {
     coverImageUrl: string | null;
@@ -31,43 +36,75 @@ export type BlogArchive = {
     tags: TagItem[];
 };
 
-export type TaggedPosts = {
+export type BlogTagArchive = {
     posts: PostListItem[];
     tag: TagItem;
-};
-
-export type BlogTagArchive = TaggedPosts & {
     tags: TagItem[];
 };
 
 const RECENT_POST_LIMIT = 3;
 const DIRECTLY_READABLE_POST_STATUSES: PostStatus[] = ["published", "unlisted"];
-const POST_WITH_TAGS_SELECT = `
-    *,
+const POST_LIST_SELECT = `
+    cover_image_path,
+    excerpt,
+    published_at,
+    slug,
+    title,
+    post_tags(tags(name, slug))
+` as const;
+const POST_DETAIL_SELECT = `
+    content,
+    cover_image_path,
+    excerpt,
+    published_at,
+    slug,
+    title,
+    updated_at,
     post_tags(tags(name, slug))
 ` as const;
 
-export async function getRecentPosts(): Promise<PostListItem[]> {
+const getRecentPostsCached = unstable_cache(async function getRecentPosts(): Promise<PostListItem[]> {
     return mapPostListRows(await getPublishedPostRows(RECENT_POST_LIMIT));
-}
+}, ["recent-posts-v2"], {
+    revalidate: 3_600,
+});
 
-export const getBlogArchive = cache(async function getBlogArchive(): Promise<BlogArchive> {
+export const getRecentPosts = cache(getRecentPostsCached);
+
+const getBlogArchiveCached = unstable_cache(async function getBlogArchive(): Promise<BlogArchive> {
     const posts = mapPostListRows(await getPublishedPostRows());
 
     return {
         posts,
         tags: collectUniqueTags(posts),
     };
+}, ["blog-archive-v2"], {
+    revalidate: 3_600,
 });
 
-export async function getPublishedPosts(): Promise<PostListItem[]> {
-    return mapPostListRows(await getPublishedPostRows());
-}
+export const getBlogArchive = cache(getBlogArchiveCached);
 
-export async function getPublishedPostsByTagSlug(
-    tagSlug: string,
-): Promise<TaggedPosts | null> {
-    return getBlogTagArchive(tagSlug);
+const getPublishedPostSlugsCached = unstable_cache(async function getPublishedPostSlugs(): Promise<string[]> {
+    const supabase = getPublicSupabaseClient();
+    const {data: posts, error} = await supabase
+        .from("posts")
+        .select("slug")
+        .eq("status", "published")
+        .not("published_at", "is", null);
+
+    if (error) {
+        throw new Error(`Failed to fetch published post slugs: ${error.message}`);
+    }
+
+    return posts.map((post) => post.slug);
+}, ["published-post-slugs-v2"], {
+    revalidate: 3_600,
+});
+
+export const getPublishedPostSlugs = cache(getPublishedPostSlugsCached);
+
+export async function getBlogTagSlugs(): Promise<string[]> {
+    return (await getBlogArchive()).tags.map((tag) => tag.slug);
 }
 
 export const getBlogTagArchive = cache(async function getBlogTagArchive(
@@ -89,13 +126,13 @@ export const getBlogTagArchive = cache(async function getBlogTagArchive(
     };
 });
 
-export const getPostBySlug = cache(async function getPostBySlug(
+const getPostBySlugCached = unstable_cache(async function getPostBySlug(
     slug: string,
 ): Promise<PostDetail | null> {
     const supabase = getPublicSupabaseClient();
     const {data: post, error} = await supabase
         .from("posts")
-        .select(POST_WITH_TAGS_SELECT)
+        .select(POST_DETAIL_SELECT)
         .eq("slug", slug)
         .in("status", DIRECTLY_READABLE_POST_STATUSES)
         .not("published_at", "is", null)
@@ -109,19 +146,23 @@ export const getPostBySlug = cache(async function getPostBySlug(
         return null;
     }
 
-    return mapPostDetailRow(post as PostWithTagsRow);
+    return mapPostDetailRow(post as PostDetailRow);
+}, ["post-by-slug-v2"], {
+    revalidate: 3_600,
 });
 
-async function getPublishedPostRows(limit?: number): Promise<PostWithTagsRow[]> {
+export const getPostBySlug = cache(getPostBySlugCached);
+
+async function getPublishedPostRows(limit?: number): Promise<PostListRow[]> {
     const supabase = getPublicSupabaseClient();
     let query = supabase
         .from("posts")
-        .select(POST_WITH_TAGS_SELECT)
+        .select(POST_LIST_SELECT)
         .eq("status", "published")
         .not("published_at", "is", null)
         .order("published_at", {ascending: false});
 
-    if (limit) {
+    if (limit !== undefined) {
         query = query.limit(limit);
     }
 
@@ -131,16 +172,14 @@ async function getPublishedPostRows(limit?: number): Promise<PostWithTagsRow[]> 
         throw new Error(`Failed to fetch published posts: ${error.message}`);
     }
 
-    return posts.filter((post) => post.published_at !== null) as PostWithTagsRow[];
+    return posts.filter((post) => post.published_at !== null) as PostListRow[];
 }
 
-function mapPostListRows(posts: PostWithTagsRow[]): PostListItem[] {
-    return posts
-        .filter((post) => post.published_at !== null)
-        .map((post) => mapPostListRow(post));
+function mapPostListRows(posts: PostListRow[]): PostListItem[] {
+    return posts.map(mapPostListRow);
 }
 
-function mapPostListRow(row: PostWithTagsRow): PostListItem {
+function mapPostListRow(row: PostListRow): PostListItem {
     if (!row.published_at) {
         throw new Error(`Published post is missing published_at: ${row.slug}`);
     }
@@ -155,7 +194,7 @@ function mapPostListRow(row: PostWithTagsRow): PostListItem {
     };
 }
 
-function mapPostDetailRow(row: PostWithTagsRow): PostDetail {
+function mapPostDetailRow(row: PostDetailRow): PostDetail {
     return {
         ...mapPostListRow(row),
         content: row.content,

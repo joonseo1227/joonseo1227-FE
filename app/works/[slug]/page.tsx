@@ -2,13 +2,21 @@ import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
 import {WorkDetailView} from "@/features/works/work-detail";
-import {getWorkBySlug} from "@/lib/data/works";
+import {getPublishedWorkSlugs, getWorkBySlug} from "@/lib/data/works";
+
+export const revalidate = 3_600;
 
 type WorkPageProps = {
     params: Promise<{
         slug: string;
     }>;
 };
+
+export async function generateStaticParams() {
+    const slugs = await getPublishedWorkSlugs();
+
+    return slugs.map((slug) => ({slug}));
+}
 
 export async function generateMetadata({
                                            params,

@@ -1,6 +1,7 @@
 import {profileContent} from "@/content/profile";
 import {mapTagRelations, type TagRelationRow} from "@/lib/data/relations";
 import {getPublicSupabaseClient} from "@/lib/supabase/public";
+import {unstable_cache} from "next/cache";
 
 import type {Database} from "@/lib/supabase/database.types";
 
@@ -86,7 +87,7 @@ export async function searchSite(query: string): Promise<SiteSearchResult[]> {
         .map(toSiteSearchResult);
 }
 
-async function getSearchablePosts(): Promise<
+const getSearchablePosts = unstable_cache(async function getSearchablePosts(): Promise<
     (PostRow & { published_at: string; tags: string[] })[]
 > {
     const supabase = getPublicSupabaseClient();
@@ -119,9 +120,11 @@ async function getSearchablePosts(): Promise<
         ...post,
         tags: mapTagRelations(post.post_tags).map((tag) => tag.name),
     }));
-}
+}, ["searchable-posts-v1"], {
+    revalidate: 3_600,
+});
 
-async function getSearchableWorks(): Promise<SearchableWork[]> {
+const getSearchableWorks = unstable_cache(async function getSearchableWorks(): Promise<SearchableWork[]> {
     const supabase = getPublicSupabaseClient();
 
     const {data: works, error} = await supabase
@@ -153,7 +156,9 @@ async function getSearchableWorks(): Promise<SearchableWork[]> {
             .join("\n\n"),
         tags: mapTagRelations(work.work_tags).map((tag) => tag.name),
     }));
-}
+}, ["searchable-works-v1"], {
+    revalidate: 3_600,
+});
 
 function mapPostResults(
     posts: (PostRow & { published_at: string; tags: string[] })[],

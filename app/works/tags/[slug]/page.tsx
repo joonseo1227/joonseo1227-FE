@@ -2,13 +2,21 @@ import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
 import {WorksTagPage} from "@/features/works/works-tag-page";
-import {getWorksTagArchive} from "@/lib/data/works";
+import {getWorksTagArchive, getWorkTagSlugs} from "@/lib/data/works";
+
+export const revalidate = 3_600;
 
 type WorksTagRouteProps = {
     params: Promise<{
         slug: string;
     }>;
 };
+
+export async function generateStaticParams() {
+    const slugs = await getWorkTagSlugs();
+
+    return slugs.map((slug) => ({slug}));
+}
 
 export async function generateMetadata({
                                            params,

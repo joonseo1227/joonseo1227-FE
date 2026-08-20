@@ -3,6 +3,8 @@ import type {Metadata} from "next";
 import {SearchPage} from "@/features/search/search-page";
 import {normalizeSearchQuery, searchSite} from "@/lib/data/search";
 
+export const dynamic = "force-dynamic";
+
 type SearchRouteProps = {
     searchParams: Promise<{
         q?: string | string[];

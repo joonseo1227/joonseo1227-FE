@@ -3,6 +3,8 @@ import type {Metadata} from "next";
 import {BlogArchive} from "@/features/blog/blog-archive";
 import {getBlogArchive} from "@/lib/data/posts";
 
+export const revalidate = 3_600;
+
 export const metadata: Metadata = {
     title: "Blog | Joonseo Jung",
     description:

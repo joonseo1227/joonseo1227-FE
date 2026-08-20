@@ -1,22 +1,22 @@
-import type {TagRelationRow} from "@/lib/data/relations";
-import {mapWorkListRow, type WorkListItem} from "@/lib/data/works";
+import {
+    mapWorkListRow,
+    WORK_LIST_SELECT,
+    type WorkListItem,
+    type WorkListRow,
+} from "@/lib/data/works";
 import {getPublicSupabaseClient} from "@/lib/supabase/public";
+import {unstable_cache} from "next/cache";
 
-import type {Database} from "@/lib/supabase/database.types";
-
-type WorkRow = Database["public"]["Tables"]["works"]["Row"];
 type FeaturedWorkRow = {
     display_order: number;
-    works: WorkRow & {
-        work_tags: TagRelationRow[];
-    };
+    works: WorkListRow;
 };
 
 export type HomeFeaturedWork = WorkListItem & {
     displayOrder: number;
 };
 
-export async function getHomeFeaturedWorks(): Promise<HomeFeaturedWork[]> {
+export const getHomeFeaturedWorks = unstable_cache(async function getHomeFeaturedWorks(): Promise<HomeFeaturedWork[]> {
     const supabase = getPublicSupabaseClient();
 
     const {data: featuredWorks, error} = await supabase
@@ -24,8 +24,7 @@ export async function getHomeFeaturedWorks(): Promise<HomeFeaturedWork[]> {
         .select(`
             display_order,
             works!inner(
-                *,
-                work_tags(tags(name, slug))
+                ${WORK_LIST_SELECT}
             )
         `)
         .eq("works.status", "published")
@@ -39,4 +38,6 @@ export async function getHomeFeaturedWorks(): Promise<HomeFeaturedWork[]> {
         ...mapWorkListRow(featuredWork.works),
         displayOrder: featuredWork.display_order,
     }));
-}
+}, ["home-featured-works-v2"], {
+    revalidate: 3_600,
+});
