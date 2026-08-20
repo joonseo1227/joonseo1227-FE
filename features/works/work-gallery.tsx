@@ -400,7 +400,6 @@ export function WorkGallery({images}: WorkGalleryProps) {
                             loading="lazy"
                             sizes={getThumbnailSizes(image)}
                             src={image.imageUrl}
-                            unoptimized
                             width={image.width}
                         />
                         {image.caption ? (
@@ -478,7 +477,6 @@ export function WorkGallery({images}: WorkGalleryProps) {
                                             loading={slide.position === "current" ? "eager" : "lazy"}
                                             sizes="100vw"
                                             src={slide.image.imageUrl}
-                                            unoptimized
                                             width={slide.image.width}
                                         />
                                         {slide.position === "current" && slide.image.caption ? (

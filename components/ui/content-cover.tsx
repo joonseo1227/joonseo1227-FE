@@ -36,7 +36,6 @@ export function ContentCover({
                 sizes={sizes}
                 src={imageUrl}
                 style={{objectFit: "cover"}}
-                unoptimized
             />
         </div>
     );
