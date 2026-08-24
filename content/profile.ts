@@ -11,6 +11,16 @@ export const profileContent = {
     experience: [
         {
             highlights: [
+                "",
+            ],
+            location: "대한민국",
+            organization: "Republic of Korea Army",
+            period: "2026.08 - 현재",
+            role: "AI Researcher / Developer",
+            tags: [],
+        },
+        {
+            highlights: [
                 "한국전자기술연구원 인공지능연구본부 모빌리티플랫폼연구센터에서 모빌리티 플랫폼 연구 과제에 참여",
                 "5G-NR-V2X, 통신 모듈, 차량 데이터 흐름을 이해하며 실시간 모니터링과 현장 검증 맥락을 학습",
                 "서비스 QoS 보장 통신자원 중앙관리형 초고속/초고신뢰 V2X 통신모듈 기술 개발 과제(RS-2025-02413183)와 커넥티드 자율주행을 위한 5G-NR-V2X 성능 검증 과제(RS-2022-II220199)에 참여",
@@ -18,7 +28,7 @@ export const profileContent = {
             location: "판교테크노밸리",
             organization: "KETI (Korea Electronics Technology Institute)",
             period: "2025.09 - 2025.12",
-            role: "연구원",
+            role: "Researcher",
             tags: ["V2X", "Mobility", "5G-NR-V2X", "Field engineering"],
         },
     ],
